@@ -141,3 +141,18 @@ def test_batch_rejects_short_message_after_stripping():
     )
 
     assert response.status_code == 422
+
+def test_request_id_is_added_to_validation_error():
+    response = client.post(
+        "/v1/intake/batch",
+        json=[
+            {
+                "name": "Ali",
+                "email": "invalid-email",
+                "message": "I need information."
+            }
+        ]
+    )
+
+    assert response.status_code == 422
+    assert response.headers.get("X-Request-ID")
