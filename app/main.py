@@ -6,7 +6,7 @@ from uuid import uuid4
 import json
 import logging
 
-from fastapi import FastAPI, Header, Response, HTTPException
+from fastapi import FastAPI, Request, HTTPException
 
 from app.config import settings
 from app.schemas import IntakeItem, IntakeResponse
@@ -18,6 +18,22 @@ app = FastAPI(
 )
 
 START_TIME = monotonic()
+
+
+# Request ID Middleware
+@app.middleware("http")
+async def request_id_middleware(request: Request, call_next):
+    request_id = request.headers.get("X-Request-ID", "").strip()
+
+    if not request_id:
+        request_id = str(uuid4())
+
+    request.state.request_id = request_id
+
+    response = await call_next(request)
+    response.headers["X-Request-ID"] = request_id
+
+    return response
 
 
 # Logging configuration
@@ -46,15 +62,11 @@ async def health_check() -> dict[str, str | float]:
 @app.post("/v1/intake/batch")
 async def intake_batch(
     items: list[IntakeItem],
-    response: Response,
-    x_request_id: str | None = Header(default=None),
+    request: Request,
 ) -> IntakeResponse:
 
-    # Generate a request ID if the client does not provide one
-    request_id = x_request_id or str(uuid4())
-
-    # Return the request ID in the response header
-    response.headers["X-Request-ID"] = request_id
+    # Get request ID from middleware
+    request_id = request.state.request_id
 
     # Reject an empty batch
     if not items:

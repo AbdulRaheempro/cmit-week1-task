@@ -126,3 +126,18 @@ def test_request_id_is_preserved():
     assert response.status_code == 200
     assert response.headers["X-Request-ID"] == request_id
     assert response.json()["request_id"] == request_id
+
+
+def test_batch_rejects_short_message_after_stripping():
+    response = client.post(
+        "/v1/intake/batch",
+        json=[
+            {
+                "name": "Ali",
+                "email": "ali@example.com",
+                "message": "    a"
+            }
+        ]
+    )
+
+    assert response.status_code == 422
