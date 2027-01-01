@@ -90,3 +90,39 @@ def test_batch_rejects_too_many_items():
     )
 
     assert response.status_code == 422
+
+def test_request_id_is_generated():
+    response = client.post(
+        "/v1/intake/batch",
+        json=[
+            {
+                "name": "Ali",
+                "email": "ali@example.com",
+                "message": "I need information."
+            }
+        ]
+    )
+
+    assert response.status_code == 200
+    assert response.headers["X-Request-ID"]
+    assert response.json()["request_id"] == response.headers["X-Request-ID"]
+
+
+def test_request_id_is_preserved():
+    request_id = "test-request-123"
+
+    response = client.post(
+        "/v1/intake/batch",
+        headers={"X-Request-ID": request_id},
+        json=[
+            {
+                "name": "raheem",
+                "email": "raheem@example.com",
+                "message": "I need support."
+            }
+        ]
+    )
+
+    assert response.status_code == 200
+    assert response.headers["X-Request-ID"] == request_id
+    assert response.json()["request_id"] == request_id
